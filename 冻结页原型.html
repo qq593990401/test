@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>查询/冻结礼品卡</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(180deg, #f0f2f5 0%, #e8eaed 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .phone-container {
+            max-width: 450px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: white;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .time {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .status-icons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .battery {
+            color: #34c759;
+            font-weight: 600;
+        }
+
+        .content {
+            padding: 30px 20px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .back-button {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: #f5f5f5;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 18px;
+            color: #333;
+        }
+
+        .back-button:hover {
+            background: #e8e8e8;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1a1a1a;
+            flex: 1;
+            text-align: center;
+            margin-left: -36px;
+        }
+
+        .card-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        input {
+            padding: 14px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            color: #666;
+            background: #fafafa;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #4a7cf7;
+            background: white;
+        }
+
+        input::placeholder {
+            color: #999;
+        }
+
+        .card-number {
+            width: 170px;
+            flex-shrink: 0;
+        }
+
+        .password {
+            width: 110px;
+            flex-shrink: 0;
+        }
+
+        .amount-display {
+            width: 110px;
+            flex-shrink: 0;
+            padding: 14px 6px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 12px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .amount-display.available {
+            color: #4a7cf7;
+            border-color: #4a7cf7;
+            background: #eff6ff;
+        }
+
+        .amount-display.unavailable {
+            color: #ff3b30;
+            border-color: #ff3b30;
+            background: #fef2f2;
+        }
+
+        .amount-display.wrong-password {
+            color: #ff3b30;
+            border-color: #ff3b30;
+            background: #fef2f2;
+        }
+
+        .amount-display.emergency-frozen {
+            color: #999;
+            border-color: #d0d0d0;
+            background: #f8f8f8;
+        }
+
+        .amount-display.long-frozen {
+            color: #999;
+            border-color: #d0d0d0;
+            background: #f8f8f8;
+        }
+
+        .btn-action {
+            padding: 10px 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            min-width: 56px;
+            flex-shrink: 0;
+        }
+
+        .btn-delete {
+            background: white;
+            color: #ff3b30;
+            border: 1.5px solid #ff3b30;
+        }
+
+        .btn-delete:hover {
+            background: #ff3b30;
+            color: white;
+        }
+
+        .btn-add {
+            background: white;
+            color: #4a7cf7;
+            border: 1.5px solid #4a7cf7;
+        }
+
+        .btn-add:hover {
+            background: #4a7cf7;
+            color: white;
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .btn-query {
+            background: linear-gradient(135deg, #667eea 0%, #4a7cf7 100%);
+            color: white;
+        }
+
+        .btn-query:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 124, 247, 0.4);
+        }
+
+        .btn-query:active {
+            transform: translateY(0);
+        }
+
+        .btn-freeze {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff3b30 100%);
+            color: white;
+        }
+
+        .btn-freeze:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 59, 48, 0.4);
+        }
+
+        .btn-freeze:active {
+            transform: translateY(0);
+        }
+
+        .btn-long-freeze {
+            background: linear-gradient(135deg, #34c759 0%, #30a14e 100%);
+            color: white;
+        }
+
+        .btn-long-freeze:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 199, 89, 0.4);
+        }
+
+        .btn-long-freeze:active {
+            transform: translateY(0);
+        }
+
+        /* 文件上传区域 */
+        .upload-section {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .upload-section.show {
+            display: block;
+        }
+
+        .upload-item {
+            margin-bottom: 20px;
+        }
+
+        .upload-label {
+            display: block;
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .upload-label .required {
+            color: #ff3b30;
+            margin-left: 2px;
+        }
+
+        .upload-area {
+            border: 2px dashed #d0d0d0;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+            position: relative;
+        }
+
+        .upload-area:hover {
+            border-color: #4a7cf7;
+            background: #f5f8ff;
+        }
+
+        .upload-area.has-file {
+            border-color: #34c759;
+            background: #f0fdf4;
+        }
+
+        .upload-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+            color: #999;
+        }
+
+        .upload-text {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .upload-hint {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .file-name {
+            font-size: 13px;
+            color: #34c759;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-count {
+            font-size: 12px;
+            color: #4a7cf7;
+            margin-top: 4px;
+        }
+
+        /* 弹窗样式 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 340px;
+            width: 90%;
+            animation: slideUp 0.3s;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1a1a1a;
+            text-align: center;
+        }
+
+        .modal-content {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #666;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-btn-cancel {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .modal-btn-cancel:hover {
+            background: #e0e0e0;
+        }
+
+        .modal-btn-confirm {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff3b30 100%);
+            color: white;
+        }
+
+        .modal-btn-confirm:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 59, 48, 0.3);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="phone-container">
+        <div class="status-bar">
+            <div class="time">17:00</div>
+            <div class="status-icons">
+                <span>📶</span>
+                <span>📡</span>
+                <span class="battery">82%</span>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="header">
+                <button id="backButton" class="back-button">←</button>
+                <h1 class="title">查询/冻结礼品卡</h1>
+            </div>
+
+            <div id="cardsContainer">
+                <!-- 卡片行将通过JavaScript动态生成 -->
+            </div>
+
+            <!-- 文件上传区域 -->
+            <div id="uploadSection" class="upload-section">
+                <!-- 手持身份证 -->
+                <div class="upload-item">
+                    <label class="upload-label">
+                        手持身份证正反面<span class="required">*</span>
+                    </label>
+                    <div class="upload-area" id="idCardUploadArea" onclick="document.getElementById('idCardInput').click()">
+                        <div class="upload-icon">📄</div>
+                        <div class="upload-text">点击上传图片</div>
+                        <div class="upload-hint">请上传手持身份证正反面照片（2张）</div>
+                        <div id="idCardCount" class="upload-count"></div>
+                    </div>
+                    <input type="file" id="idCardInput" accept="image/*" multiple onchange="handleFileUpload('idCard', this.files)">
+                </div>
+
+                <!-- 报警凭证 -->
+                <div class="upload-item">
+                    <label class="upload-label">
+                        报警凭证<span class="required">*</span>
+                    </label>
+                    <div class="upload-area" id="policeReportUploadArea" onclick="document.getElementById('policeReportInput').click()">
+                        <div class="upload-icon">📄</div>
+                        <div class="upload-text">点击上传图片</div>
+                        <div class="upload-hint">请上传报警回执或证明</div>
+                        <div id="policeReportName" class="file-name"></div>
+                    </div>
+                    <input type="file" id="policeReportInput" accept="image/*" onchange="handleFileUpload('policeReport', this.files)">
+                </div>
+            </div>
+
+            <button id="mainButton" class="btn-main btn-query">立即查询</button>
+        </div>
+    </div>
+
+    <!-- 弹窗 -->
+    <div id="modalOverlay" class="modal-overlay">
+        <div class="modal">
+            <h2 class="modal-title">确认冻结</h2>
+            <p class="modal-content" id="modalContent"></p>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closeModal()">取消</button>
+                <button class="modal-btn modal-btn-confirm" onclick="confirmFreeze()">确认冻结</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 应用状态
+        let appState = 'input'; // 'input', 'queried', 'freeze-application'
+        let cards = [
+            { number: '8888 8888 8888', password: '', amount: 400, status: 'available' },
+            { number: '8888 8888 8888', password: '', amount: 0, status: 'wrong-password' },
+            { number: '8888 8888 8888', password: '', amount: 250, status: 'emergency-frozen' },
+            { number: '8888 8888 8888', password: '', amount: 150, status: 'available' },
+            { number: '8888 8888 8888', password: '', amount: 0, status: 'unavailable' },
+            { number: '8888 8888 8888', password: '', amount: 300, status: 'long-frozen' }
+        ];
+
+        // 上传文件存储
+        let uploadedFiles = {
+            idCard: [],
+            policeReport: null
+        };
+
+        // 初始化页面
+        function init() {
+            renderCards();
+        }
+
+        // 渲染卡片列表
+        function renderCards() {
+            const container = document.getElementById('cardsContainer');
+            container.innerHTML = '';
+
+            // 如果是冻结申请状态，只显示已紧急冻结的卡片
+            let displayCards = cards;
+            if (appState === 'freeze-application') {
+                displayCards = cards.filter(card => 
+                    card.status === 'emergency-frozen'
+                );
+            }
+
+            displayCards.forEach((card, index) => {
+                // 找到原始索引
+                const originalIndex = cards.indexOf(card);
+                const row = document.createElement('div');
+                row.className = 'card-row';
+
+                const inputWrapper = document.createElement('div');
+                inputWrapper.className = 'input-wrapper';
+
+                // 卡号输入框
+                const cardInput = document.createElement('input');
+                cardInput.type = 'text';
+                cardInput.className = 'card-number';
+                cardInput.value = card.number;
+                cardInput.placeholder = '8888 8888 8888';
+                cardInput.disabled = appState === 'queried';
+                cardInput.addEventListener('input', (e) => {
+                    cards[index].number = e.target.value;
+                });
+
+                inputWrapper.appendChild(cardInput);
+
+                if (appState === 'input') {
+                    // 密码输入框
+                    const passwordInput = document.createElement('input');
+                    passwordInput.type = 'password';
+                    passwordInput.className = 'password';
+                    passwordInput.value = card.password;
+                    passwordInput.placeholder = '密码（6位）';
+                    passwordInput.maxLength = 6;
+                    passwordInput.addEventListener('input', (e) => {
+                        cards[index].password = e.target.value;
+                    });
+                    inputWrapper.appendChild(passwordInput);
+                } else {
+                    // 金额显示
+                    const amountDisplay = document.createElement('div');
+                    amountDisplay.className = 'amount-display';
+                    
+                    // 根据状态显示不同内容
+                    switch(card.status) {
+                        case 'available':
+                            amountDisplay.textContent = `${card.amount}元可冻结`;
+                            amountDisplay.classList.add('available');
+                            break;
+                        case 'wrong-password':
+                            amountDisplay.textContent = '券密不正确';
+                            amountDisplay.classList.add('wrong-password');
+                            break;
+                        case 'emergency-frozen':
+                            amountDisplay.textContent = '已紧急冻结';
+                            amountDisplay.classList.add('emergency-frozen');
+                            break;
+                        case 'long-frozen':
+                            amountDisplay.textContent = '已长期冻结';
+                            amountDisplay.classList.add('long-frozen');
+                            break;
+                        case 'unavailable':
+                        default:
+                            amountDisplay.textContent = '无可冻结金额';
+                            amountDisplay.classList.add('unavailable');
+                            break;
+                    }
+                    inputWrapper.appendChild(amountDisplay);
+                }
+
+                row.appendChild(inputWrapper);
+
+                // 操作按钮（冻结申请状态不显示按钮）
+                if (appState !== 'freeze-application') {
+                    if (appState === 'input' && originalIndex === cards.length - 1) {
+                        // 最后一行显示"添加"按钮
+                        const addBtn = document.createElement('button');
+                        addBtn.className = 'btn-action btn-add';
+                        addBtn.textContent = '添加';
+                        addBtn.onclick = () => addCard();
+                        row.appendChild(addBtn);
+                    } else {
+                        // 其他行显示"删除"按钮
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.className = 'btn-action btn-delete';
+                        deleteBtn.textContent = '删除';
+                        deleteBtn.onclick = () => deleteCard(originalIndex);
+                        row.appendChild(deleteBtn);
+                    }
+                }
+
+                container.appendChild(row);
+            });
+        }
+
+        // 添加卡片
+        function addCard() {
+            const statuses = ['available', 'wrong-password', 'emergency-frozen', 'long-frozen', 'unavailable'];
+            const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+            const randomAmount = randomStatus === 'available' ? Math.floor(Math.random() * 500) + 100 : 0;
+            cards.push({ number: '', password: '', amount: randomAmount, status: randomStatus });
+            renderCards();
+        }
+
+        // 删除卡片
+        function deleteCard(index) {
+            if (cards.length > 1) {
+                cards.splice(index, 1);
+                renderCards();
+            } else {
+                alert('至少需要保留一张卡片');
+            }
+        }
+
+        // 主按钮点击事件
+        document.getElementById('mainButton').addEventListener('click', function() {
+            if (appState === 'input') {
+                // 查询操作
+                queryCards();
+            } else if (appState === 'queried') {
+                // 紧急冻结操作
+                showFreezeModal();
+            } else if (appState === 'freeze-application') {
+                // 申请长期冻结
+                applyLongFreeze();
+            }
+        });
+
+        // 查询卡片
+        function queryCards() {
+            // 模拟查询，给每张卡随机分配状态和金额
+            const statuses = ['available', 'wrong-password', 'emergency-frozen', 'long-frozen', 'unavailable'];
+            
+            cards.forEach(card => {
+                if (!card.status || card.status === undefined) {
+                    const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+                    card.status = randomStatus;
+                    
+                    if (randomStatus === 'available') {
+                        card.amount = Math.floor(Math.random() * 500) + 100;
+                    } else if (randomStatus === 'emergency-frozen' || randomStatus === 'long-frozen') {
+                        card.amount = Math.floor(Math.random() * 500) + 100;
+                    } else {
+                        card.amount = 0;
+                    }
+                }
+            });
+
+            appState = 'queried';
+            
+            // 更改按钮
+            const mainButton = document.getElementById('mainButton');
+            mainButton.textContent = '紧急冻结';
+            mainButton.className = 'btn-main btn-freeze';
+
+            renderCards();
+        }
+
+        // 显示冻结弹窗
+        function showFreezeModal() {
+            const freezableCount = cards.filter(card => card.status === 'available' && card.amount > 0).length;
+            const modalContent = document.getElementById('modalContent');
+            modalContent.textContent = `您将紧急冻结${freezableCount}张礼品卡，72小时后将自动解冻。如需长期冻结，请上传报警凭证及手持身份证，谢谢`;
+            
+            const modal = document.getElementById('modalOverlay');
+            modal.classList.add('show');
+        }
+
+        // 返回功能
+        function goBack() {
+            console.log('返回按钮被点击，当前状态:', appState);
+            
+            if (appState === 'freeze-application') {
+                console.log('从冻结申请状态返回到查询状态');
+                // 从冻结申请状态返回到查询状态
+                appState = 'queried';
+                
+                // 恢复标题
+                document.querySelector('.title').textContent = '查询/冻结礼品卡';
+                
+                // 恢复按钮
+                const mainButton = document.getElementById('mainButton');
+                mainButton.textContent = '紧急冻结';
+                mainButton.className = 'btn-main btn-freeze';
+                
+                // 隐藏文件上传区域
+                document.getElementById('uploadSection').classList.remove('show');
+                
+                // 重置文件上传状态
+                uploadedFiles.idCard = [];
+                uploadedFiles.policeReport = null;
+                document.getElementById('idCardCount').textContent = '';
+                document.getElementById('policeReportName').textContent = '';
+                document.getElementById('idCardUploadArea').classList.remove('has-file');
+                document.getElementById('policeReportUploadArea').classList.remove('has-file');
+                document.getElementById('idCardInput').value = '';
+                document.getElementById('policeReportInput').value = '';
+                
+                // 将已紧急冻结的卡片状态恢复（如果需要的话，这里可以保持冻结状态）
+                // 这里我们选择保持冻结状态
+                
+                renderCards();
+            } else if (appState === 'queried') {
+                console.log('从查询状态返回到输入状态');
+                // 如果在查询状态，返回到输入状态
+                appState = 'input';
+                cards.forEach(card => {
+                    card.password = '';
+                });
+                const mainButton = document.getElementById('mainButton');
+                mainButton.textContent = '立即查询';
+                mainButton.className = 'btn-main btn-query';
+                
+                // 隐藏文件上传区域
+                document.getElementById('uploadSection').classList.remove('show');
+                
+                // 恢复标题
+                document.querySelector('.title').textContent = '查询/冻结礼品卡';
+                
+                renderCards();
+            } else if (appState === 'input') {
+                console.log('从输入状态返回上一页');
+                // 如果在输入状态，返回上一页
+                if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    alert('已经是第一页了');
+                }
+            }
+        }
+
+        // 文件上传处理
+        function handleFileUpload(type, files) {
+            if (type === 'idCard') {
+                uploadedFiles.idCard = Array.from(files);
+                const countDiv = document.getElementById('idCardCount');
+                const uploadArea = document.getElementById('idCardUploadArea');
+                if (uploadedFiles.idCard.length > 0) {
+                    countDiv.textContent = `已选择 ${uploadedFiles.idCard.length} 张图片`;
+                    uploadArea.classList.add('has-file');
+                } else {
+                    countDiv.textContent = '';
+                    uploadArea.classList.remove('has-file');
+                }
+            } else if (type === 'policeReport') {
+                uploadedFiles.policeReport = files[0];
+                const nameDiv = document.getElementById('policeReportName');
+                const uploadArea = document.getElementById('policeReportUploadArea');
+                if (uploadedFiles.policeReport) {
+                    nameDiv.textContent = `✓ ${uploadedFiles.policeReport.name}`;
+                    uploadArea.classList.add('has-file');
+                } else {
+                    nameDiv.textContent = '';
+                    uploadArea.classList.remove('has-file');
+                }
+            }
+        }
+
+        // 申请长期冻结
+        function applyLongFreeze() {
+            // 验证文件上传
+            if (uploadedFiles.idCard.length < 2) {
+                alert('请上传手持身份证正反面照片（2张）');
+                return;
+            }
+            
+            if (!uploadedFiles.policeReport) {
+                alert('请上传报警凭证');
+                return;
+            }
+
+            // 提交成功
+            alert('申请提交成功！我们将在3个工作日内审核您的申请。');
+            
+            // 这里可以添加实际的提交逻辑
+            // 例如：uploadToServer(uploadedFiles);
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            const modal = document.getElementById('modalOverlay');
+            modal.classList.remove('show');
+        }
+
+        // 确认冻结
+        function confirmFreeze() {
+            closeModal();
+            
+            // 将所有可冻结的卡片和已紧急冻结的卡片状态改为"已紧急冻结"
+            cards.forEach(card => {
+                if (card.status === 'available' || card.status === 'emergency-frozen') {
+                    card.status = 'emergency-frozen';
+                }
+            });
+
+            // 进入冻结申请状态
+            appState = 'freeze-application';
+            
+            // 修改标题
+            document.querySelector('.title').textContent = '长期冻结礼品卡';
+            
+            // 更改按钮
+            const mainButton = document.getElementById('mainButton');
+            mainButton.textContent = '申请长期冻结';
+            mainButton.className = 'btn-main btn-long-freeze';
+
+            // 显示文件上传区域
+            document.getElementById('uploadSection').classList.add('show');
+
+            // 重新渲染卡片列表
+            renderCards();
+        }
+
+        // 点击弹窗外部关闭
+        document.getElementById('modalOverlay').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // 返回按钮事件监听
+        document.getElementById('backButton').addEventListener('click', function() {
+            goBack();
+        });
+
+        // 初始化
+        init();
+    </script>
+</body>
+</html>
